@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>HISAB BOOK | Shahbaz Nadeem</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f0f4f8;--card:#fff;--text:#1a202c;--sub:#64748b;--border:#e2e8f0;
+  --green:#10b981;--blue:#3b82f6;--red:#ef4444;--orange:#f59e0b;
+  --grad:linear-gradient(135deg,#10b981,#3b82f6);
+  --nav:#fff;--shadow:0 2px 12px rgba(0,0,0,.08);
+}
+.dark{
+  --bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--sub:#94a3b8;--border:#334155;
+  --nav:#1e293b;--shadow:0 2px 12px rgba(0,0,0,.4);
+}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:.3s}
+/* PIN LOCK */
+#pinScreen{position:fixed;inset:0;background:var(--grad);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:20px}
+#pinScreen h1{color:#fff;font-size:1.8rem;font-weight:700}
+#pinScreen p{color:rgba(255,255,255,.8);font-size:.9rem}
+.pin-dots{display:flex;gap:12px;margin:10px 0}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:transparent;transition:.2s}
+.pin-dot.filled{background:#fff;border-color:#fff}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:240px}
+.pin-btn{background:rgba(255,255,255,.2);border:none;color:#fff;font-size:1.4rem;font-weight:600;padding:18px;border-radius:16px;cursor:pointer;transition:.2s;backdrop-filter:blur(10px)}
+.pin-btn:active{transform:scale(.95);background:rgba(255,255,255,.35)}
+.pin-skip{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;padding:10px 28px;border-radius:20px;cursor:pointer;margin-top:8px;font-size:.9rem}
+/* APP */
+#app{display:none;flex-direction:column;min-height:100vh;padding-bottom:70px}
+/* HEADER */
+.header{background:var(--grad);padding:16px 20px 20px;color:#fff;position:sticky;top:0;z-index:100}
+.header-top{display:flex;justify-content:space-between;align-items:center}
+.header h2{font-size:1.2rem;font-weight:700}
+.header-sub{font-size:.75rem;opacity:.8}
+.header-icons{display:flex;gap:10px}
+.icon-btn{background:rgba(255,255,255,.2);border:none;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+/* CONTENT */
+.page{display:none;padding:16px;animation:fadeIn .2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--nav);border-top:1px solid var(--border);display:flex;z-index:100;box-shadow:0 -2px 12px rgba(0,0,0,.06)}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 4px;cursor:pointer;border:none;background:transparent;color:var(--sub);font-size:.6rem;gap:3px;transition:.2s}
+.nav-item.active{color:var(--green)}
+.nav-item span:first-child{font-size:1.3rem}
+/* CARDS */
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px;border:1px solid var(--border)}
+.card-row{display:flex;gap:10px;margin-bottom:14px}
+.card-row .card{flex:1;margin-bottom:0;text-align:center}
+.balance-card{background:var(--grad);color:#fff;text-align:center;padding:24px 16px}
+.balance-card .label{font-size:.8rem;opacity:.8;margin-bottom:4px}
+.balance-card .amount{font-size:2.2rem;font-weight:700}
+.balance-card .sub{font-size:.8rem;opacity:.7;margin-top:4px}
+.stat-card .label{font-size:.72rem;color:var(--sub);margin-bottom:4px}
+.stat-card .amount{font-size:1.1rem;font-weight:700}
+.stat-card .icon{font-size:1.5rem;margin-bottom:6px}
+/* TOGGLE */
+.toggle-group{display:flex;background:var(--card);border-radius:12px;padding:4px;margin-bottom:14px;border:1px solid var(--border)}
+.toggle-btn{flex:1;padding:8px;border:none;background:transparent;color:var(--sub);border-radius:8px;cursor:pointer;font-size:.82rem;font-weight:500;transition:.2s}
+.toggle-btn.active{background:var(--grad);color:#fff}
+/* FORM */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:.82rem;color:var(--sub);margin-bottom:6px;font-weight:500}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:.9rem;outline:none;transition:.2s;font-family:inherit}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--green)}
+.type-toggle{display:flex;gap:10px}
+.type-btn{flex:1;padding:12px;border:2px solid var(--border);border-radius:12px;background:transparent;color:var(--sub);font-size:.9rem;font-weight:600;cursor:pointer;transition:.2s}
+.type-btn.income.active{border-color:var(--green);background:#d1fae5;color:#065f46}
+.dark .type-btn.income.active{background:#064e3b;color:#6ee7b7}
+.type-btn.expense.active{border-color:var(--red);background:#fee2e2;color:#991b1b}
+.dark .type-btn.expense.active{background:#450a0a;color:#fca5a5}
+.btn{width:100%;padding:14px;border:none;border-radius:14px;font-size:1rem;font-weight:700;cursor:pointer;transition:.2s}
+.btn-primary{background:var(--grad);color:#fff}
+.btn-primary:active{transform:scale(.98)}
+.btn-danger{background:var(--red);color:#fff;margin-top:8px}
+/* TRANSACTIONS */
+.tx-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.tx-item:last-child{border-bottom:none}
+.tx-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.tx-icon.income{background:#d1fae5}
+.tx-icon.expense{background:#fee2e2}
+.tx-info{flex:1;min-width:0}
+.tx-info .name{font-weight:600;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-info .meta{font-size:.75rem;color:var(--sub);margin-top:2px}
+.tx-amt{font-weight:700;font-size:.95rem;white-space:nowrap}
+.tx-amt.income{color:var(--green)}
+.tx-amt.expense{color:var(--red)}
+/* KHATA */
+.khata-item{display:flex;align-items:center;gap:12px;padding:12px;background:var(--card);border-radius:14px;margin-bottom:10px;border:1px solid var(--border);cursor:pointer;transition:.2s}
+.khata-item:active{transform:scale(.99)}
+.khata-avatar{width:44px;height:44px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1.1rem;flex-shrink:0}
+.khata-info{flex:1;min-width:0}
+.khata-info .name{font-weight:600;font-size:.92rem}
+.khata-info .phone{font-size:.75rem;color:var(--sub);margin-top:2px}
+.khata-balance{text-align:right}
+.khata-balance .amount{font-weight:700;font-size:.95rem}
+.khata-balance .label{font-size:.7rem;color:var(--sub)}
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:flex-end;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border-radius:24px 24px 0 0;width:100%;max-height:90vh;overflow-y:auto;padding:20px;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px}
+.modal-title{font-size:1.1rem;font-weight:700;margin-bottom:16px}
+/* SEARCH */
+.search-box{position:relative;margin-bottom:14px}
+.search-box input{padding-left:40px}
+.search-box .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:.9rem}
+/* SECTION TITLE */
+.section-title{font-size:.85rem;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+/* BADGE */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.72rem;font-weight:600}
+.badge-green{background:#d1fae5;color:#065f46}
+.badge-red{background:#fee2e2;color:#991b1b}
+.dark .badge-green{background:#064e3b;color:#6ee7b7}
+.dark .badge-red{background:#450a0a;color:#fca5a5}
+/* REPORT */
+.report-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.report-table th{text-align:left;padding:8px 6px;color:var(--sub);border-bottom:2px solid var(--border)}
+.report-table td{padding:8px 6px;border-bottom:1px solid var(--border)}
+/* SETTINGS */
+.setting-item{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border)}
+.setting-item:last-child{border-bottom:none}
+.setting-label{font-weight:500;font-size:.9rem}
+.setting-sub{font-size:.75rem;color:var(--sub);margin-top:2px}
+.toggle-switch{position:relative;width:48px;height:26px;cursor:pointer}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:26px;transition:.3s}
+.toggle-slider:before{content:'';position:absolute;height:20px;width:20px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.3s}
+input:checked+.toggle-slider{background:var(--green)}
+input:checked+.toggle-slider:before{transform:translateX(22px)}
+/* CHART */
+.chart-wrap{position:relative;height:200px;margin:10px 0}
+/* FAB */
+.fab{position:fixed;bottom:80px;right:20px;width:54px;height:54px;border-radius:50%;background:var(--grad);border:none;color:#fff;font-size:1.6rem;cursor:pointer;box-shadow:0 4px 20px rgba(16,185,129,.4);display:flex;align-items:center;justify-content:center;z-index:99;transition:.2s}
+.fab:active{transform:scale(.94)}
+/* EMPTY */
+.empty{text-align:center;padding:40px 20px;color:var(--sub)}
+.empty .icon{font-size:3rem;margin-bottom:10px}
+/* FILTER ROW */
+.filter-row{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px}
+.filter-row::-webkit-scrollbar{display:none}
+.filter-chip{white-space:nowrap;padding:6px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--card);color:var(--sub);font-size:.8rem;cursor:pointer;transition:.2s;flex-shrink:0}
+.filter-chip.active{border-color:var(--green);background:#d1fae5;color:#065f46}
+.dark .filter-chip.active{background:#064e3b;color:#6ee7b7}
+/* QR */
+#qr-modal #qrcode{display:flex;justify-content:center;margin:16px 0}
+/* TOAST */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:10px 22px;border-radius:20px;font-size:.85rem;z-index:999;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+/* STAT MINI */
+.mini-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.mini-stat{background:var(--card);border-radius:14px;padding:14px;border:1px solid var(--border);text-align:center}
+.mini-stat .val{font-size:1.15rem;font-weight:700;margin-bottom:2px}
+.mini-stat .lbl{font-size:.72rem;color:var(--sub)}
+</style>
+</head>
+<body>
+
+<!-- PIN SCREEN -->
+<div id="pinScreen">
+  <h1>🧾 حساب کتاب</h1>
+  <p>Hisab Kitab — Your Money Manager</p>
+  <div class="pin-dots" id="pinDots">
+    <div class="pin-dot"></div><div class="pin-dot"></div>
+    <div class="pin-dot"></div><div class="pin-dot"></div>
+  </div>
+  <p id="pinMsg" style="color:rgba(255,255,255,.7);font-size:.8rem">Enter PIN or skip</p>
+  <div class="pin-pad">
+    <button class="pin-btn" onclick="pinPress(1)">1</button>
+    <button class="pin-btn" onclick="pinPress(2)">2</button>
+    <button class="pin-btn" onclick="pinPress(3)">3</button>
+    <button class="pin-btn" onclick="pinPress(4)">4</button>
+    <button class="pin-btn" onclick="pinPress(5)">5</button>
+    <button class="pin-btn" onclick="pinPress(6)">6</button>
+    <button class="pin-btn" onclick="pinPress(7)">7</button>
+    <button class="pin-btn" onclick="pinPress(8)">8</button>
+    <button class="pin-btn" onclick="pinPress(9)">9</button>
+    <button class="pin-btn" onclick="pinPress('C')">⌫</button>
+    <button class="pin-btn" onclick="pinPress(0)">0</button>
+    <button class="pin-btn" onclick="pinPress('OK')">✓</button>
+  </div>
+  <button class="pin-skip" onclick="unlockApp()">Skip / بغیر PIN</button>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header h2" style="font-size:1.15rem;font-weight:700">📒 HISAB BOOK</div>
+          <div class="header-sub">Prepared by Shahbaz Nadeem | 0311-0784879</div>
+      </div>
+      <div class="header-icons">
+        <button class="icon-btn" onclick="toggleDark()" title="Dark Mode">🌙</button>
+        <button class="icon-btn" onclick="showPage('settings')" title="Settings">⚙️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGES -->
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="card balance-card">
+      <div class="label">کل بیلنس | Total Balance</div>
+      <div class="amount" id="totalBalance">PKR 0</div>
+      <div class="sub" id="balanceSub">Income - Expense</div>
+    </div>
+    <div class="toggle-group">
+      <button class="toggle-btn active" onclick="setPeriod('daily',this)">آج | Daily</button>
+      <button class="toggle-btn" onclick="setPeriod('weekly',this)">ہفتہ | Weekly</button>
+      <button class="toggle-btn" onclick="setPeriod('monthly',this)">ماہ | Monthly</button>
+    </div>
+    <div class="mini-stats">
+      <div class="mini-stat">
+        <div class="val" id="periodIncome" style="color:var(--green)">0</div>
+        <div class="lbl">آمدن | Income</div>
+      </div>
+      <div class="mini-stat">
+        <div class="val" id="periodExpense" style="color:var(--red)">0</div>
+        <div class="lbl">خرچ | Expense</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">📊 Report Chart</div>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="display:flex;justify-content:space-between">
+        <span>🕐 حالیہ | Recent</span>
+        <span style="color:var(--green);font-size:.8rem;cursor:pointer" onclick="showPage('transactions')">سب دیکھیں</span>
+      </div>
+      <div id="recentList"></div>
+    </div>
+  </div>
+
+  <!-- TRANSACTIONS -->
+  <div class="page" id="page-transactions">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="txSearch" placeholder="Search transactions..." oninput="renderTransactions()">
+    </div>
+    <div class="filter-row" id="catFilters"></div>
+    <div class="card" style="margin-bottom:0">
+      <div id="txList"></div>
+    </div>
+  </div>
+
+  <!-- ADD -->
+  <div class="page" id="page-add">
+    <div class="card">
+      <div class="section-title">+ نئی انٹری | New Entry</div>
+      <div class="form-group">
+        <label>قسم | Type</label>
+        <div class="type-toggle">
+          <button class="type-btn income active" id="btnIncome" onclick="setType('income')">✅ آمدن | Income</button>
+          <button class="type-btn expense" id="btnExpense" onclick="setType('expense')">❌ خرچ | Expense</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>رقم | Amount (PKR)</label>
+        <input type="number" id="fAmount" placeholder="0.00" min="0">
+      </div>
+      <div class="form-group">
+        <label>زمرہ | Category</label>
+        <select id="fCategory">
+          <option value="Salary">💰 Salary / تنخواہ</option>
+          <option value="Food">🍔 Food / کھانا</option>
+          <option value="Petrol">⛽ Petrol / پیٹرول</option>
+          <option value="Shopping">🛍️ Shopping / خریداری</option>
+          <option value="Bill">💡 Bill / بل</option>
+          <option value="Loan">🏦 Loan / قرض</option>
+          <option value="Rent">🏠 Rent / کرایہ</option>
+          <option value="Medical">💊 Medical / دوائی</option>
+          <option value="Other">📦 Other / دیگر</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>ادائیگی | Payment Method</label>
+        <select id="fPayment">
+          <option value="Cash">💵 Cash / نقد</option>
+          <option value="Easypaisa">📱 Easypaisa</option>
+          <option value="JazzCash">📲 JazzCash</option>
+          <option value="Bank">🏦 Bank Transfer</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>تاریخ | Date & Time</label>
+        <input type="datetime-local" id="fDate">
+      </div>
+      <div class="form-group">
+        <label>نوٹس | Description</label>
+        <textarea id="fDesc" rows="3" placeholder="Optional notes..."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="addTransaction()">محفوظ کریں | Save</button>
+    </div>
+  </div>
+
+  <!-- KHATA -->
+  <div class="page" id="page-khata">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="khataSearch" placeholder="Search customer..." oninput="renderKhata()">
+    </div>
+    <button class="btn btn-primary" style="margin-bottom:14px" onclick="openAddKhata()">+ نیا کھاتہ | New Account</button>
+    <div id="khataList"></div>
+  </div>
+
+  <!-- REPORTS -->
+  <div class="page" id="page-reports">
+    <div class="card">
+      <div class="section-title">📅 Monthly Report</div>
+      <div class="form-group">
+        <label>Select Month</label>
+        <input type="month" id="reportMonth">
+      </div>
+      <button class="btn btn-primary" onclick="generateReport()">Generate Report</button>
+    </div>
+    <div id="reportResult"></div>
+    <div class="card" style="display:none" id="exportCard">
+      <div class="section-title">⬇️ Export</div>
+      <button class="btn btn-primary" onclick="exportCSV()" style="margin-bottom:8px">📊 Export CSV / Excel</button>
+      <button class="btn btn-primary" onclick="exportPDF()" style="margin-bottom:8px">📄 Export PDF</button>
+      <button class="btn btn-primary" onclick="printReport()">🖨️ Print Report</button>
+    </div>
+    <div class="card">
+      <div class="section-title">🥧 Category Breakdown</div>
+      <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="card">
+      <div class="section-title">⚙️ Settings / ترتیبات</div>
+      <div class="setting-item">
+        <div>
+          <div class="setting-label">🌙 Dark Mode</div>
+          <div class="setting-sub">اندھیرا موڈ</div>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="darkToggle" onchange="toggleDark()"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="setting-item">
+        <div>
+          <div class="setting-label">🔒 PIN Lock</div>
+          <div class="setting-sub">Set 4-digit PIN</div>
+        </div>
+        <button class="btn btn-primary" style="width:auto;padding:8px 16px;font-size:.82rem" onclick="openSetPin()">Set PIN</button>
+      </div>
+      <div class="setting-item">
+        <div>
+          <div class="setting-label">💾 Backup Data</div>
+          <div class="setting-sub">Download JSON backup</div>
+        </div>
+        <button class="btn btn-primary" style="width:auto;padding:8px 16px;font-size:.82rem" onclick="backupData()">Backup</button>
+      </div>
+      <div class="setting-item">
+        <div>
+          <div class="setting-label">📂 Restore Data</div>
+          <div class="setting-sub">Upload JSON backup</div>
+        </div>
+        <button class="btn btn-primary" style="width:auto;padding:8px 16px;font-size:.82rem" onclick="document.getElementById('restoreFile').click()">Restore</button>
+        <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreData(event)">
+      </div>
+      <div class="setting-item">
+        <div>
+          <div class="setting-label">📤 Share via WhatsApp</div>
+          <div class="setting-sub">Send summary to WhatsApp</div>
+        </div>
+        <button class="btn btn-primary" style="width:auto;padding:8px 16px;font-size:.82rem" onclick="shareWhatsApp()">Share</button>
+      </div>
+      <div class="setting-item">
+        <div>
+          <div class="setting-label">🗑️ Clear All Data</div>
+          <div class="setting-sub" style="color:var(--red)">Permanently delete all</div>
+        </div>
+        <button class="btn btn-danger" style="width:auto;padding:8px 16px;font-size:.82rem" onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+    <div class="card" style="text-align:center;color:var(--sub);font-size:.85rem;border-top:3px solid var(--green)">
+      <div style="font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:6px">📒 HISAB BOOK</div>
+      <div style="color:var(--sub);font-size:.8rem;margin-bottom:4px">Prepared by</div>
+      <div style="font-size:1rem;font-weight:700;color:var(--green)">SHAHBAZ NADEEM</div>
+      <div style="margin-top:6px;font-size:.85rem">📞 <a href="tel:03110784879" style="color:var(--blue);text-decoration:none;font-weight:600">0311-0784879</a></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="showPage('dashboard')"><span>🏠</span><span>Dashboard</span></button>
+    <button class="nav-item" onclick="showPage('transactions')"><span>📋</span><span>Entries</span></button>
+    <button class="nav-item" onclick="showPage('add')"><span>➕</span><span>Add</span></button>
+    <button class="nav-item" onclick="showPage('khata')"><span>📒</span><span>Khata</span></button>
+    <button class="nav-item" onclick="showPage('reports')"><span>📊</span><span>Reports</span></button>
+  </nav>
+</div>
+
+<!-- MODALS -->
+<!-- Add Khata Modal -->
+<div class="modal-overlay" id="khataModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="khataModalTitle">نیا کھاتہ | New Customer</div>
+    <div class="form-group">
+      <label>نام | Customer Name</label>
+      <input type="text" id="kName" placeholder="Customer name">
+    </div>
+    <div class="form-group">
+      <label>فون | Phone Number</label>
+      <input type="tel" id="kPhone" placeholder="+92 300 0000000">
+    </div>
+    <div class="form-group">
+      <label>ادھار | Udhar / Credit (PKR)</label>
+      <input type="number" id="kUdhar" placeholder="0" min="0">
+    </div>
+    <div class="form-group">
+      <label>جمع | Jama / Paid (PKR)</label>
+      <input type="number" id="kJama" placeholder="0" min="0">
+    </div>
+    <div class="form-group">
+      <label>نوٹس | Notes</label>
+      <input type="text" id="kNotes" placeholder="Optional notes">
+    </div>
+    <button class="btn btn-primary" onclick="saveKhata()">محفوظ کریں | Save</button>
+    <button class="btn" style="background:var(--border);margin-top:8px" onclick="closeModal('khataModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- Khata Detail Modal -->
+<div class="modal-overlay" id="khataDetailModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="khataDetailContent"></div>
+    <button class="btn" style="background:var(--border);margin-top:8px" onclick="closeModal('khataDetailModal')">بند کریں | Close</button>
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal-overlay" id="qr-modal">
+  <div class="modal" style="text-align:center">
+    <div class="modal-handle"></div>
+    <div class="modal-title">QR Code</div>
+    <div id="qrcode"></div>
+    <p id="qrName" style="color:var(--sub);font-size:.85rem;margin-top:8px"></p>
+    <button class="btn btn-primary" style="margin-top:12px" onclick="closeModal('qr-modal')">Close</button>
+  </div>
+</div>
+
+<!-- Set PIN Modal -->
+<div class="modal-overlay" id="setPinModal">
+  <div class="modal" style="text-align:center">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Set New PIN</div>
+    <div class="form-group">
+      <input type="password" id="newPin" placeholder="Enter 4-digit PIN" maxlength="4" style="text-align:center;font-size:1.5rem;letter-spacing:8px">
+    </div>
+    <button class="btn btn-primary" onclick="savePin()">Save PIN</button>
+    <button class="btn" style="background:var(--border);margin-top:8px" onclick="closeModal('setPinModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let txType = 'income';
+let currentPeriod = 'daily';
+let editingKhataId = null;
+let barChartInst = null, pieChartInst = null;
+
+const CATS = ['All','Salary','Food','Petrol','Shopping','Bill','Loan','Rent','Medical','Other'];
+const CAT_ICONS = {Salary:'💰',Food:'🍔',Petrol:'⛽',Shopping:'🛍️',Bill:'💡',Loan:'🏦',Rent:'🏠',Medical:'💊',Other:'📦'};
+
+function getData(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}}
+function setData(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function getSettings(){try{return JSON.parse(localStorage.getItem('hk_settings')||'{}')}catch{return{}}}
+function saveSettings(s){localStorage.setItem('hk_settings',JSON.stringify(s))}
+
+// ─── PIN ─────────────────────────────────────────────────────────────────────
+let pinEntry = '';
+function pinPress(v){
+  const s = getSettings();
+  if(v==='C'){pinEntry=pinEntry.slice(0,-1)}
+  else if(v==='OK'){
+    if(!s.pin){unlockApp();return}
+    if(pinEntry===s.pin){unlockApp()}
+    else{document.getElementById('pinMsg').textContent='Wrong PIN! Try again';pinEntry='';updateDots()}
+    return;
+  } else {
+    if(pinEntry.length>=4)return;
+    pinEntry+=v;
+  }
+  updateDots();
+  if(pinEntry.length===4&&!s.pin){unlockApp()}
+}
+function updateDots(){
+  document.querySelectorAll('.pin-dot').forEach((d,i)=>d.classList.toggle('filled',i<pinEntry.length));
+}
+function unlockApp(){
+  document.getElementById('pinScreen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  init();
+}
+function openSetPin(){closeModal('setPinModal');document.getElementById('setPinModal').classList.add('open')}
+function savePin(){
+  const p=document.getElementById('newPin').value;
+  if(p.length!==4||isNaN(p)){showToast('Please enter a 4-digit PIN');return}
+  const s=getSettings();s.pin=p;saveSettings(s);
+  closeModal('setPinModal');showToast('PIN saved! 🔒');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init(){
+  const s=getSettings();
+  if(s.dark)document.body.classList.add('dark');
+  document.getElementById('darkToggle').checked=!!s.dark;
+  document.getElementById('headerDate').textContent=new Date().toLocaleDateString('en-PK',{weekday:'long',year:'numeric',month:'short',day:'numeric'});
+  setDefaultDate();
+  buildCatFilters();
+  setDefaultReportMonth();
+  renderDashboard();
+  renderTransactions();
+  renderKhata();
+  renderPieChart();
+}
+
+// ─── DARK MODE ────────────────────────────────────────────────────────────────
+function toggleDark(){
+  document.body.classList.toggle('dark');
+  const s=getSettings();s.dark=document.body.classList.contains('dark');saveSettings(s);
+  document.getElementById('darkToggle').checked=s.dark;
+}
+
+// ─── NAV ─────────────────────────────────────────────────────────────────────
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const idx={dashboard:0,transactions:1,add:2,khata:3,reports:4};
+  document.querySelectorAll('.nav-item')[idx[name]]?.classList.add('active');
+  if(name==='dashboard')renderDashboard();
+  if(name==='transactions')renderTransactions();
+  if(name==='khata')renderKhata();
+  if(name==='reports')renderPieChart();
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function fmt(n){return'PKR '+(+n||0).toLocaleString('en-PK',{maximumFractionDigits:0})}
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+function setDefaultDate(){
+  const now=new Date();
+  const local=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  document.getElementById('fDate').value=local;
+}
+function setDefaultReportMonth(){
+  const now=new Date();
+  document.getElementById('reportMonth').value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+}
+
+// ─── TYPE TOGGLE ─────────────────────────────────────────────────────────────
+function setType(t){
+  txType=t;
+  document.getElementById('btnIncome').classList.toggle('active',t==='income');
+  document.getElementById('btnExpense').classList.toggle('active',t==='expense');
+  // update category for income
+  const cat=document.getElementById('fCategory');
+  if(t==='income'){cat.value='Salary'}else{cat.value='Food'}
+}
+
+// ─── ADD TRANSACTION ──────────────────────────────────────────────────────────
+function addTransaction(){
+  const amt=parseFloat(document.getElementById('fAmount').value);
+  if(!amt||amt<=0){showToast('Please enter a valid amount');return}
+  const tx={
+    id:Date.now(),
+    type:txType,
+    amount:amt,
+    category:document.getElementById('fCategory').value,
+    payment:document.getElementById('fPayment').value,
+    date:document.getElementById('fDate').value||new Date().toISOString(),
+    desc:document.getElementById('fDesc').value,
+    created:new Date().toISOString()
+  };
+  const txs=getData('hk_txs');txs.unshift(tx);setData('hk_txs',txs);
+  document.getElementById('fAmount').value='';
+  document.getElementById('fDesc').value='';
+  setDefaultDate();
+  showToast('✅ Transaction saved!');
+  showPage('dashboard');
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+function setPeriod(p,btn){
+  currentPeriod=p;
+  document.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderDashboard();
+}
+function filterByPeriod(txs,period){
+  const now=new Date();
+  return txs.filter(t=>{
+    const d=new Date(t.date);
+    if(period==='daily')return d.toDateString()===now.toDateString();
+    if(period==='weekly'){const w=new Date(now);w.setDate(now.getDate()-6);return d>=w}
+    if(period==='monthly')return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
+    return true;
+  });
+}
+function renderDashboard(){
+  const txs=getData('hk_txs');
+  const totalInc=txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const totalExp=txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  document.getElementById('totalBalance').textContent=fmt(totalInc-totalExp);
+  document.getElementById('balanceSub').textContent=`Income: ${fmt(totalInc)} | Expense: ${fmt(totalExp)}`;
+  const period=filterByPeriod(txs,currentPeriod);
+  const pInc=period.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const pExp=period.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  document.getElementById('periodIncome').textContent=fmt(pInc);
+  document.getElementById('periodExpense').textContent=fmt(pExp);
+  renderRecent(txs.slice(0,5));
+  renderBarChart(txs);
+}
+function renderRecent(txs){
+  const el=document.getElementById('recentList');
+  if(!txs.length){el.innerHTML='<div class="empty"><div class="icon">📭</div><div>No transactions yet</div></div>';return}
+  el.innerHTML=txs.map(t=>`
+    <div class="tx-item">
+      <div class="tx-icon ${t.type}">${CAT_ICONS[t.category]||'💳'}</div>
+      <div class="tx-info">
+        <div class="name">${t.category} <span style="font-weight:400;color:var(--sub)">• ${t.payment}</span></div>
+        <div class="meta">${new Date(t.date).toLocaleDateString('en-PK')} ${t.desc?'• '+t.desc:''}</div>
+      </div>
+      <div class="tx-amt ${t.type}">${t.type==='income'?'+':'-'}${fmt(t.amount).replace('PKR ','')}</div>
+    </div>`).join('');
+}
+
+// ─── BAR CHART ───────────────────────────────────────────────────────────────
+function renderBarChart(txs){
+  const labels=[];const incData=[];const expData=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    labels.push(d.toLocaleDateString('en-PK',{weekday:'short'}));
+    const day=txs.filter(t=>new Date(t.date).toDateString()===d.toDateString());
+    incData.push(day.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0));
+    expData.push(day.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0));
+  }
+  if(barChartInst)barChartInst.destroy();
+  const ctx=document.getElementById('barChart').getContext('2d');
+  barChartInst=new Chart(ctx,{type:'bar',data:{labels,datasets:[
+    {label:'Income',data:incData,backgroundColor:'rgba(16,185,129,.7)',borderRadius:6},
+    {label:'Expense',data:expData,backgroundColor:'rgba(239,68,68,.7)',borderRadius:6}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#64748b',font:{size:11}}}},scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(100,116,139,.1)'},beginAtZero:true}}}});
+}
+
+// ─── TRANSACTIONS LIST ────────────────────────────────────────────────────────
+let activeCat='All';
+function buildCatFilters(){
+  const row=document.getElementById('catFilters');
+  row.innerHTML=CATS.map(c=>`<div class="filter-chip${c===activeCat?' active':''}" onclick="setCat('${c}')">${CAT_ICONS[c]||'🔵'} ${c}</div>`).join('');
+}
+function setCat(c){activeCat=c;buildCatFilters();renderTransactions()}
+function renderTransactions(){
+  const txs=getData('hk_txs');
+  const q=document.getElementById('txSearch')?.value.toLowerCase()||'';
+  let filtered=txs.filter(t=>{
+    const matchQ=!q||t.category.toLowerCase().includes(q)||t.desc?.toLowerCase().includes(q)||t.payment.toLowerCase().includes(q);
+    const matchCat=activeCat==='All'||t.category===activeCat;
+    return matchQ&&matchCat;
+  });
+  const el=document.getElementById('txList');
+  if(!filtered.length){el.innerHTML='<div class="empty"><div class="icon">🔍</div><div>No results found</div></div>';return}
+  el.innerHTML=filtered.map(t=>`
+    <div class="tx-item">
+      <div class="tx-icon ${t.type}">${CAT_ICONS[t.category]||'💳'}</div>
+      <div class="tx-info">
+        <div class="name">${t.category} <span class="badge ${t.type==='income'?'badge-green':'badge-red'}">${t.type}</span></div>
+        <div class="meta">${new Date(t.date).toLocaleDateString('en-PK')} • ${t.payment}${t.desc?' • '+t.desc:''}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="tx-amt ${t.type}">${t.type==='income'?'+':'-'}${fmt(t.amount).replace('PKR ','')}</div>
+        <span onclick="deleteTx(${t.id})" style="font-size:.7rem;color:var(--red);cursor:pointer">🗑️ Delete</span>
+      </div>
+    </div>`).join('');
+}
+function deleteTx(id){
+  if(!confirm('Delete this transaction?'))return;
+  let txs=getData('hk_txs');txs=txs.filter(t=>t.id!==id);setData('hk_txs',txs);
+  renderTransactions();renderDashboard();showToast('Deleted');
+}
+
+// ─── KHATA ────────────────────────────────────────────────────────────────────
+function openAddKhata(){
+  editingKhataId=null;
+  document.getElementById('khataModalTitle').textContent='نیا کھاتہ | New Customer';
+  ['kName','kPhone','kUdhar','kJama','kNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('khataModal').classList.add('open');
+}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function saveKhata(){
+  const name=document.getElementById('kName').value.trim();
+  if(!name){showToast('Please enter customer name');return}
+  const khatas=getData('hk_khata');
+  if(editingKhataId){
+    const i=khatas.findIndex(k=>k.id===editingKhataId);
+    if(i>-1){
+      khatas[i].name=name;khatas[i].phone=document.getElementById('kPhone').value;
+      khatas[i].udhar=parseFloat(document.getElementById('kUdhar').value)||0;
+      khatas[i].jama=parseFloat(document.getElementById('kJama').value)||0;
+      khatas[i].notes=document.getElementById('kNotes').value;
+    }
+  } else {
+    khatas.push({id:Date.now(),name,phone:document.getElementById('kPhone').value,
+      udhar:parseFloat(document.getElementById('kUdhar').value)||0,
+      jama:parseFloat(document.getElementById('kJama').value)||0,
+      notes:document.getElementById('kNotes').value,created:new Date().toISOString()});
+  }
+  setData('hk_khata',khatas);closeModal('khataModal');renderKhata();showToast('✅ Saved!');
+}
+function renderKhata(){
+  const khatas=getData('hk_khata');
+  const q=document.getElementById('khataSearch')?.value.toLowerCase()||'';
+  const filtered=khatas.filter(k=>!q||k.name.toLowerCase().includes(q)||k.phone?.includes(q));
+  const el=document.getElementById('khataList');
+  if(!filtered.length){el.innerHTML='<div class="empty"><div class="icon">📒</div><div>No customers yet<br>Add your first customer!</div></div>';return}
+  el.innerHTML=filtered.map(k=>{
+    const bal=k.udhar-k.jama;
+    return`<div class="khata-item" onclick="openKhataDetail(${k.id})">
+      <div class="khata-avatar">${k.name[0].toUpperCase()}</div>
+      <div class="khata-info">
+        <div class="name">${k.name}</div>
+        <div class="phone">${k.phone||'No phone'}</div>
+      </div>
+      <div class="khata-balance">
+        <div class="amount" style="color:${bal>0?'var(--red)':'var(--green)'}">${fmt(Math.abs(bal))}</div>
+        <div class="label">${bal>0?'باقی ادھار':'جمع'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function openKhataDetail(id){
+  const khatas=getData('hk_khata');
+  const k=khatas.find(x=>x.id===id);if(!k)return;
+  const bal=k.udhar-k.jama;
+  document.getElementById('khataDetailContent').innerHTML=`
+    <div class="modal-title">${k.name}</div>
+    <div class="card" style="margin-bottom:10px">
+      <div style="display:flex;gap:10px">
+        <div style="flex:1;text-align:center"><div style="font-size:1.1rem;font-weight:700;color:var(--red)">${fmt(k.udhar)}</div><div style="font-size:.75rem;color:var(--sub)">ادھار | Udhar</div></div>
+        <div style="flex:1;text-align:center"><div style="font-size:1.1rem;font-weight:700;color:var(--green)">${fmt(k.jama)}</div><div style="font-size:.75rem;color:var(--sub)">جمع | Jama</div></div>
+        <div style="flex:1;text-align:center"><div style="font-size:1.1rem;font-weight:700;color:${bal>0?'var(--red)':'var(--green)'}">${fmt(Math.abs(bal))}</div><div style="font-size:.75rem;color:var(--sub)">باقی | Balance</div></div>
+      </div>
+    </div>
+    ${k.phone?`<div style="margin-bottom:10px;font-size:.85rem;color:var(--sub)">📞 ${k.phone}</div>`:''}
+    ${k.notes?`<div style="margin-bottom:10px;font-size:.85rem;color:var(--sub)">📝 ${k.notes}</div>`:''}
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="btn btn-primary" style="font-size:.82rem;padding:10px" onclick="editKhata(${id})">✏️ Edit</button>
+      <button class="btn" style="background:var(--blue);color:#fff;font-size:.82rem;padding:10px;flex:1" onclick="showQR(${id})">📲 QR Code</button>
+      <button class="btn btn-danger" style="font-size:.82rem;padding:10px" onclick="deleteKhata(${id})">🗑️</button>
+    </div>
+    <button class="btn btn-primary" style="font-size:.82rem;padding:10px;background:var(--green)" onclick="shareKhataWhatsApp(${id})">💬 WhatsApp Share</button>
+  `;
+  document.getElementById('khataDetailModal').classList.add('open');
+}
+function editKhata(id){
+  closeModal('khataDetailModal');
+  const khatas=getData('hk_khata');const k=khatas.find(x=>x.id===id);if(!k)return;
+  editingKhataId=id;
+  document.getElementById('khataModalTitle').textContent='Edit Customer';
+  document.getElementById('kName').value=k.name;
+  document.getElementById('kPhone').value=k.phone||'';
+  document.getElementById('kUdhar').value=k.udhar||0;
+  document.getElementById('kJama').value=k.jama||0;
+  document.getElementById('kNotes').value=k.notes||'';
+  document.getElementById('khataModal').classList.add('open');
+}
+function deleteKhata(id){
+  if(!confirm('Delete this customer?'))return;
+  let khatas=getData('hk_khata');khatas=khatas.filter(k=>k.id!==id);setData('hk_khata',khatas);
+  closeModal('khataDetailModal');renderKhata();showToast('Deleted');
+}
+function showQR(id){
+  const khatas=getData('hk_khata');const k=khatas.find(x=>x.id===id);if(!k)return;
+  closeModal('khataDetailModal');
+  document.getElementById('qrName').textContent=`${k.name} | ${k.phone||''}`;
+  const qrDiv=document.getElementById('qrcode');qrDiv.innerHTML='';
+  new QRCode(qrDiv,{text:`Hisab Kitab Customer\nName: ${k.name}\nPhone: ${k.phone||''}\nBalance: PKR ${k.udhar-k.jama}`,width:180,height:180});
+  document.getElementById('qr-modal').classList.add('open');
+}
+function shareKhataWhatsApp(id){
+  const khatas=getData('hk_khata');const k=khatas.find(x=>x.id===id);if(!k)return;
+  const bal=k.udhar-k.jama;
+  const msg=`🧾 *Hisab Kitab Receipt*\n\n👤 Name: ${k.name}\n📞 Phone: ${k.phone||'-'}\n\n💳 Udhar: PKR ${k.udhar}\n✅ Jama: PKR ${k.jama}\n📊 Balance: PKR ${Math.abs(bal)} (${bal>0?'باقی':'جمع'})\n\n_Sent via Hisab Kitab App_`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,'_blank');
+  closeModal('khataDetailModal');
+}
+
+// ─── REPORTS ─────────────────────────────────────────────────────────────────
+function generateReport(){
+  const month=document.getElementById('reportMonth').value;
+  if(!month){showToast('Please select a month');return}
+  const[y,m]=month.split('-');
+  const txs=getData('hk_txs').filter(t=>{
+    const d=new Date(t.date);
+    return d.getFullYear()==y&&d.getMonth()+1==m;
+  });
+  const inc=txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const el=document.getElementById('reportResult');
+  el.innerHTML=`
+    <div class="card">
+      <div class="section-title">📅 ${new Date(y,m-1).toLocaleString('en-PK',{month:'long',year:'numeric'})}</div>
+      <div class="mini-stats" style="margin-bottom:10px">
+        <div class="mini-stat"><div class="val" style="color:var(--green)">${fmt(inc)}</div><div class="lbl">Total Income</div></div>
+        <div class="mini-stat"><div class="val" style="color:var(--red)">${fmt(exp)}</div><div class="lbl">Total Expense</div></div>
+      </div>
+      <div class="mini-stat" style="margin-bottom:14px;background:var(--card);border-radius:14px;padding:14px;border:1px solid var(--border);text-align:center">
+        <div class="val" style="color:${inc-exp>=0?'var(--green)':'var(--red)'}">${fmt(inc-exp)}</div>
+        <div class="lbl">Net Balance</div>
+      </div>
+      <table class="report-table" id="reportTable">
+        <thead><tr><th>Date</th><th>Category</th><th>Type</th><th>Amount</th></tr></thead>
+        <tbody>${txs.length?txs.map(t=>`<tr>
+          <td>${new Date(t.date).toLocaleDateString('en-PK')}</td>
+          <td>${CAT_ICONS[t.category]||''} ${t.category}</td>
+          <td><span class="badge ${t.type==='income'?'badge-green':'badge-red'}">${t.type}</span></td>
+          <td style="color:${t.type==='income'?'var(--green)':'var(--red)'};font-weight:600">${t.type==='income'?'+':'-'}${fmt(t.amount).replace('PKR ','')}</td>
+        </tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--sub);padding:20px">No transactions this month</td></tr>'}</tbody>
+      </table>
+    </div>`;
+  document.getElementById('exportCard').style.display='block';
+  window._reportTxs=txs;window._reportMonth=month;
+}
+function exportCSV(){
+  const txs=window._reportTxs||getData('hk_txs');
+  const rows=[['Date','Type','Category','Amount','Payment','Notes'],...txs.map(t=>[new Date(t.date).toLocaleDateString('en-PK'),t.type,t.category,t.amount,t.payment,t.desc||''])];
+  const csv=rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=`hisab_kitab_${window._reportMonth||'export'}.csv`;a.click();
+  showToast('CSV exported!');
+}
+function exportPDF(){
+  const{jsPDF}=window.jspdf;const doc=new jsPDF();
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('Hisab Kitab - Report',20,20);
+  doc.setFontSize(11);doc.setFont('helvetica','normal');
+  const txs=window._reportTxs||getData('hk_txs');
+  let y=35;
+  doc.text('Date',20,y);doc.text('Category',60,y);doc.text('Type',100,y);doc.text('Amount',140,y);y+=8;
+  doc.setDrawColor(200);doc.line(20,y,190,y);y+=6;
+  txs.forEach(t=>{
+    if(y>270){doc.addPage();y=20}
+    doc.text(new Date(t.date).toLocaleDateString('en-PK'),20,y);
+    doc.text(t.category,60,y);doc.text(t.type,100,y);
+    doc.text(`${t.type==='income'?'+':'-'}PKR ${t.amount}`,140,y);y+=8;
+  });
+  const inc=txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  y+=10;doc.setFont('helvetica','bold');
+  doc.text(`Total Income: PKR ${inc}`,20,y);y+=8;
+  doc.text(`Total Expense: PKR ${exp}`,20,y);y+=8;
+  doc.text(`Net Balance: PKR ${inc-exp}`,20,y);
+  doc.save(`hisab_kitab_${window._reportMonth||'report'}.pdf`);
+  showToast('PDF exported!');
+}
+function printReport(){window.print()}
+function renderPieChart(){
+  const txs=getData('hk_txs').filter(t=>t.type==='expense');
+  const cats={};txs.forEach(t=>cats[t.category]=(cats[t.category]||0)+t.amount);
+  const labels=Object.keys(cats);const data=Object.values(cats);
+  if(pieChartInst)pieChartInst.destroy();
+  const ctx=document.getElementById('pieChart').getContext('2d');
+  const colors=['#10b981','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316'];
+  pieChartInst=new Chart(ctx,{type:'doughnut',data:{labels:labels.length?labels:['No Data'],datasets:[{data:data.length?data:[1],backgroundColor:data.length?colors.slice(0,labels.length):['#e2e8f0'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#64748b',font:{size:10},padding:8}}}}});
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function backupData(){
+  const backup={txs:getData('hk_txs'),khata:getData('hk_khata'),settings:getSettings(),exported:new Date().toISOString()};
+  const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(backup,null,2));
+  a.download=`hisab_kitab_backup_${new Date().toISOString().slice(0,10)}.json`;a.click();
+  showToast('✅ Backup downloaded!');
+}
+function restoreData(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(d.txs)setData('hk_txs',d.txs);
+      if(d.khata)setData('hk_khata',d.khata);
+      if(d.settings)saveSettings(d.settings);
+      showToast('✅ Data restored!');init();
+    }catch{showToast('Invalid backup file')}
+  };reader.readAsText(file);
+}
+function shareWhatsApp(){
+  const txs=getData('hk_txs');
+  const inc=txs.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=txs.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const msg=`🧾 *Hisab Kitab Summary*\n\n💰 Total Income: PKR ${inc.toLocaleString()}\n💸 Total Expense: PKR ${exp.toLocaleString()}\n📊 Balance: PKR ${(inc-exp).toLocaleString()}\n\n_Generated from Hisab Kitab App_\n_${new Date().toLocaleDateString('en-PK')}_`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,'_blank');
+}
+function clearAll(){
+  if(!confirm('⚠️ Delete ALL data? This cannot be undone!'))return;
+  localStorage.removeItem('hk_txs');localStorage.removeItem('hk_khata');
+  showToast('All data cleared');renderDashboard();renderTransactions();renderKhata();
+}
+
+// ─── AUTO UNLOCK (no PIN set) ──────────────────────────────────────────────
+window.onload=()=>{
+  const s=getSettings();
+  if(!s.pin){unlockApp();}
+};
+</script>
+</body>
+</html>
